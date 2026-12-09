@@ -1,0 +1,1 @@
+export type Trip = { itinerary?: import("@/lib/trip-planning").TripItinerary | null; planner_preferences?: import("@/lib/trip-planning").TripPreferences | null; id: string; user_id: string; name: string; start_date: string | null; end_date: string | null; budget: number | null; ended_at: string | null; created_at: string };
