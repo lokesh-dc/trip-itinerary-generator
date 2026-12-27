@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin, PencilLine, Wallet } from "lucide-react";
-import { formatSampleMoney, formatStopTime, sampleStudioPath, sampleTrip, sampleTripBaseCost, sampleTripPath } from "@/lib/sample-trip";
+import { formatSampleMoney, sampleStudioPath, sampleTripDraft, sampleTripPath } from "@/lib/sample-trip";
+
+import { estimatedTotal, totalBudget } from "@/lib/trip-planning";
 
 const planningSteps = [
   {
@@ -16,29 +18,31 @@ const planningSteps = [
   {
     icon: PencilLine,
     title: "Edit before you go",
-    description: "Change a day yourself or ask AI to revise it. Review estimated transport, stay, meal and entry costs, then save the itinerary when it works for you.",
+    description: "Edit day-by-day details yourself or ask AI to revise the itinerary. Review estimated transport, stay, meal and entry costs, then save the itinerary when it works for you.",
   },
 ];
 
 function SampleItineraryPreview() {
-  const day = sampleTrip.days[1];
+  const { itinerary, preferences } = sampleTripDraft;
+  const day = itinerary.days[1];
+  const budget = totalBudget(preferences);
 
   return (
     <article aria-labelledby="sample-preview-title" className="rounded-sm border border-line bg-travel-tint p-3 sm:p-5">
       <div className="rounded-sm border border-line bg-paper">
         <div className="border-b border-line px-4 py-4 sm:px-6">
           <p className="travel-eyebrow">Sample itinerary</p>
-          <h2 id="sample-preview-title" className="mt-1 font-display text-3xl tracking-[-.05em] sm:text-[2.2rem]">Delhi to Jibhi &amp; Shoja</h2>
-          <p className="mt-1 text-sm text-ink-2">{sampleTrip.days.length} days · {sampleTrip.travellers} travellers · Bus and local cab</p>
+          <h2 id="sample-preview-title" className="mt-1 font-display text-3xl tracking-[-.05em] sm:text-[2.2rem]">{itinerary.title}</h2>
+          <p className="mt-1 text-sm text-ink-2">{preferences.days} days · {preferences.travellers} travellers · Bus and local cab</p>
         </div>
 
         <div className="px-4 py-4 sm:px-6">
-          <p className="text-sm font-bold">Day 2 · {day.area}</p>
+          <p className="text-sm font-bold">Day 2 · {day.location}</p>
           <ol className="mt-2 divide-y divide-line">
-            {day.stops.map((stop) => (
-              <li key={stop.id} className="grid grid-cols-[5.1rem_minmax(0,1fr)] items-baseline gap-x-2 py-2.5 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
-                <span className="text-xs font-bold text-brand tabular-nums">{formatStopTime(stop.time)}</span>
-                <span className="text-ink-2">{stop.title}</span>
+            {day.visits?.map((visit, index) => (
+              <li key={index} className="grid grid-cols-[5.1rem_minmax(0,1fr)] items-baseline gap-x-2 py-2.5 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
+                <span className="text-xs font-bold text-brand tabular-nums">{visit.arrival}</span>
+                <span className="text-ink-2">{visit.place}</span>
               </li>
             ))}
           </ol>
@@ -47,7 +51,7 @@ function SampleItineraryPreview() {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-3 sm:px-6">
           <p className="flex items-center gap-2 text-sm text-ink-2">
             <Wallet size={16} className="shrink-0 text-brand" aria-hidden="true" />
-            <span><strong className="text-ink">{formatSampleMoney(sampleTripBaseCost)}</strong> estimated of {formatSampleMoney(sampleTrip.budget)} budget</span>
+            <span><strong className="text-ink">{formatSampleMoney(estimatedTotal(itinerary))}</strong> estimated{budget !== null && ` of ${formatSampleMoney(budget)} budget`}</span>
           </p>
           <Link href={sampleTripPath} className="travel-text-link">View itinerary <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>

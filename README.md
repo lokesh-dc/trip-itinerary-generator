@@ -12,7 +12,7 @@ Requires Node 22.15+ (Node 24 recommended).
 4. Enable Google under Supabase Auth providers. Configure the Google OAuth client with the callback URL displayed by Supabase. Add `http://localhost:3000/auth/callback` to Supabase’s allowed redirect URLs, then add the deployed equivalent when publishing. Set the Supabase Site URL to your app origin.
 5. Run `npm run dev` and open http://localhost:3000.
 
-Google login, generation and saved trips require credentials; no secrets or existing user records are bundled. The public homepage works without credentials. Groq generates structured itineraries; Tavily provides travel research. These requests can consume provider credits. Research is cached for 24 hours, including reuse on refinement unless refresh is requested.
+Google login, generation and saved trips require credentials; no secrets or existing user records are bundled. The public homepage and Jibhi & Shoja sample work without credentials. The sample opens a preloaded itinerary in the same result view and editor as live trips. Sample costs are illustrative and guest edits stay in the browser. Sign in to generate a new itinerary, revise it with AI, or save it to your account. Groq generates structured itineraries; Tavily provides travel research. These requests can consume provider credits. Research is cached for 24 hours, including reuse on refinement unless refresh is requested.
 
 ## Validation
 

@@ -1,10 +1,12 @@
-import type { SampleDay, SampleStop } from "./sample-trip";
+import { samplePlanDays, sampleTrip, sampleTripDraft, type SampleDay } from "./sample-trip";
+import { parseItineraryContent, type TripItinerary } from "./trip-planning";
 
-export const guestStorageKey = "wayfarer:jibhi-shoja:guest:v1";
+const legacyKey = "wayfarer:jibhi-shoja:guest:v1";
+export const guestStorageKey = "wayfarer:jibhi-shoja:guest:v2";
 
-export type GuestDraft = { days: SampleDay[]; slowMornings: boolean };
+type GuestDraft = { days: SampleDay[]; slowMornings: boolean };
 
-export function readGuestDraft(raw: string | null, initialDays: SampleDay[]): GuestDraft {
+function readGuestDraft(raw: string | null, initialDays: SampleDay[]): GuestDraft {
   const fresh = { days: initialDays, slowMornings: false };
   if (!raw) return fresh;
   try {
@@ -31,17 +33,23 @@ export function readGuestDraft(raw: string | null, initialDays: SampleDay[]): Gu
   }
 }
 
-export function putStop(days: SampleDay[], from: string, to: string, stop: SampleStop): SampleDay[] {
-  return days.map((day) => {
-    const existing = day.stops.some((item) => item.id === stop.id);
-    if (day.id === to) {
-      return { ...day, stops: existing ? day.stops.map((item) => item.id === stop.id ? stop : item) : [...day.stops, stop] };
-    }
-    if (day.id === from && existing) return { ...day, stops: day.stops.filter((item) => item.id !== stop.id) };
-    return day;
-  });
-}
 
-export function itineraryExtras(days: SampleDay[]) {
-  return days.flatMap((day) => day.stops).reduce((paise, stop) => paise + Math.round((stop.cost ?? 0) * 100), 0) / 100;
+export function loadGuestItinerary(storage: Pick<Storage, "getItem">): TripItinerary {
+  const sample = sampleTripDraft.itinerary;
+  const saved = storage.getItem(guestStorageKey);
+  if (saved !== null) {
+    try {
+      return { ...sample, ...parseItineraryContent(JSON.parse(saved), sampleTripDraft.preferences.days, sample.sources.length) };
+    } catch {
+      // A corrupt or outdated draft can still fall back to the original guest edits.
+    }
+  }
+  const previous = readGuestDraft(storage.getItem(legacyKey), sampleTrip.days);
+  if (previous.days === sampleTrip.days) return sample;
+  const extras = previous.days.flatMap((day) => day.stops).reduce((paise, stop) => paise + Math.round((stop.cost ?? 0) * 100), 0) / 100;
+  return {
+    ...sample,
+    days: samplePlanDays(previous.days),
+    costs: extras ? [...sample.costs, { label: "Personal extras", amount: extras }] : sample.costs,
+  };
 }

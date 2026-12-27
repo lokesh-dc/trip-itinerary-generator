@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePreferences, parseItinerary, totalBudget, estimatedTotal } from "../lib/trip-planning.ts";
+import { parsePreferences, parseItinerary, parseItineraryContent, assertTripBudget, totalBudget, estimatedTotal } from "../lib/trip-planning.ts";
+
+import { sampleTripDraft } from "../lib/sample-trip.ts";
 
 const preferences = { destinations: "Jaisalmer and Jodhpur", origin: "Delhi", startDate: "2027-01-10", month: "", days: 2, travellers: 2, budget: 15000, budgetBasis: "person", transport: "Train", pace: "balanced", interests: "Photography", notes: "" };
 const day = { title: "Explore", location: "City", morning: "Arrive", afternoon: "Explore", evening: "Rest", travel: "Transit buffer", stay: "Central area", alternative: "Rest", sourceIds: [1] };
@@ -147,4 +149,16 @@ test("ticket arithmetic increases the allowance without discounting researched p
   assert.equal(result.costs[3].amount, 1000);
   assert.equal(result.days[0].visits[0].ticketPrice, 500);
   assert.throws(() => assertTripBudget(result, { ...preferences, budget: 20000, budgetBasis: "total" }));
+});
+
+
+test("the guest sample passes the generated itinerary editor's content and budget checks", () => {
+  const { itinerary, preferences } = sampleTripDraft;
+  const parsedPreferences = parsePreferences(preferences);
+  const parsed = { ...itinerary, ...parseItineraryContent(itinerary, parsedPreferences.days, itinerary.sources.length) };
+
+  assert.equal(parsed.days.length, 4);
+  assert.equal(estimatedTotal(parsed), 13000);
+  assert.ok(parsed.days.every((day) => day.visits?.length && day.visits.every((visit) => visit.ticketPrice === null)));
+  assert.doesNotThrow(() => assertTripBudget(parsed, parsedPreferences));
 });

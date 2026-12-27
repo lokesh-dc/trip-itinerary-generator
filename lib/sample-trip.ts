@@ -1,3 +1,5 @@
+import type { PlanDay, TripDraft } from "./trip-planning";
+
 export type SampleStop = {
   id: string;
   title: string;
@@ -22,9 +24,10 @@ export const sampleTrip = {
   travellers: 2,
   budget: 16000,
   costs: [
-    { label: "Bus and local cabs", amount: 5200 },
-    { label: "Three nights in Jibhi", amount: 5100 },
-    { label: "Meals", amount: 2700 },
+    { label: "Transport", amount: 5200 },
+    { label: "Accommodation", amount: 5100 },
+    { label: "Food", amount: 2700 },
+    { label: "Entry tickets & buffer", amount: 0 },
   ],
   days: [
     {
@@ -60,8 +63,6 @@ export const sampleTrip = {
   ] satisfies SampleDay[],
 };
 
-export const sampleTripBaseCost = sampleTrip.costs.reduce((total, cost) => total + cost.amount, 0);
-
 const sampleMoney = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -72,24 +73,6 @@ const sampleMoney = new Intl.NumberFormat("en-IN", {
 export function formatSampleMoney(amount: number) {
   return sampleMoney.format(amount);
 }
-
-export const suggestedStops = [
-  {
-    id: "raghupur", title: "Walk to Raghupur Garh", time: "10:30",
-    note: "An option in place of Serolsar Lake. Confirm the trail conditions locally.",
-    cost: null,
-  },
-  {
-    id: "shoja-detour", title: "Add a viewpoint stop near Shoja", time: "16:30",
-    note: "Example allowance for an extra cab stop on the way back. Confirm access and price locally.",
-    cost: 600,
-  },
-  {
-    id: "open-hour", title: "Keep an hour free", time: "14:00",
-    note: "Leave room for a café, a photo stop or time to do nothing.",
-    cost: null,
-  },
-] satisfies SampleStop[];
 
 export const travelPhotos = {
   jalori: {
@@ -123,3 +106,63 @@ export function formatStopTime(time: string) {
   const [hour, minute] = time.split(":").map(Number);
   return stopClock.format(new Date(Date.UTC(2026, 0, 1, hour, minute))).toUpperCase();
 }
+
+export function samplePlanDays(days: SampleDay[]): PlanDay[] {
+  return days.map((day) => {
+    const visits = day.stops.map((stop) => ({
+      place: stop.title,
+      arrival: formatStopTime(stop.time),
+      ticketPrice: null,
+      ticketNote: (stop.note || "Confirm any entry fee locally.").slice(0, 500),
+      sourceIds: [],
+    }));
+    if (visits.length === 0) {
+      visits.push({ place: "Free time", arrival: "Flexible", ticketPrice: null, ticketNote: "No stops scheduled.", sourceIds: [] });
+    }
+    return {
+      title: day.title,
+      location: day.area,
+      arrival: visits[0].arrival,
+      stay: day.stay,
+      morning: "",
+      afternoon: "",
+      evening: "",
+      alternative: "",
+      travel: "",
+      sourceIds: [],
+      visits,
+    };
+  });
+}
+
+export const sampleTripDraft: TripDraft = {
+  id: "jibhi-shoja-sample",
+  preferences: {
+    destinations: "Jibhi & Shoja",
+    origin: "Delhi",
+    startDate: "",
+    endDate: "",
+    month: "",
+    days: sampleTrip.days.length,
+    travellers: sampleTrip.travellers,
+    budget: sampleTrip.budget,
+    budgetBasis: "total",
+    transport: ["Bus", "Car"],
+    stayPreference: "Budget hotel",
+    pace: "relaxed",
+    interests: ["Nature", "Photography"],
+    notes: "Use a bus from Delhi and a local cab from Aut.",
+  },
+  itinerary: {
+    title: "Delhi to Jibhi & Shoja",
+    summary: "Four days in the valley with Jibhi as your base, an outing to Jalori Pass, and time by the Tirthan River.",
+    route: "Delhi → Aut → Jibhi → Shoja & Jalori Pass → Tirthan Valley → Aut → Delhi",
+    tips: [],
+    costs: sampleTrip.costs,
+    days: samplePlanDays(sampleTrip.days),
+    sources: [],
+    researchedAt: "",
+    research: "",
+    searchSuggestions: [],
+  },
+};

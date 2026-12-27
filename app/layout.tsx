@@ -3,7 +3,9 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { ArrowUpRight, Compass } from "lucide-react";
 import { Toaster } from "sonner";
+import AccountMenu from "@/components/account-menu";
 import { travelPhotos } from "@/lib/sample-trip";
+import { getRequestUser } from "@/lib/supabase/request-context";
 import "./globals.css";
 
 const bodyFont = localFont({
@@ -27,7 +29,9 @@ export const metadata: Metadata = {
   description: "Build an editable day-by-day itinerary around your dates, budget, transport and interests.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getRequestUser();
+
   return (
     <html lang="en" className={`${bodyFont.variable} ${displayFont.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans">
@@ -38,13 +42,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="font-display text-[1.65rem] tracking-[-.07em] sm:text-[1.85rem]">Wayfarer</span>
             </Link>
             <nav aria-label="Main navigation" className="flex items-center gap-4 text-sm font-semibold sm:gap-8">
-              <Link href="/#how-it-works" className="travel-nav-link">How it works</Link>
-              <Link href="/trips" className="travel-nav-link hidden sm:inline">My trips</Link>
-              <Link href="/login" className="travel-nav-link sm:hidden">Sign in</Link>
+              <Link href="/#how-it-works" className={user ? "travel-nav-link hidden sm:inline" : "travel-nav-link"}>How it works</Link>
+              <Link href="/trips" className={user ? "travel-nav-link" : "travel-nav-link hidden sm:inline"}>My trips</Link>
+              {!user && <Link href="/login" className="travel-nav-link sm:hidden">Sign in</Link>}
             </nav>
-            <Link href="/login" className="travel-text-link hidden sm:inline-flex">
-              Sign in <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+            {user ? (
+              <AccountMenu name={user.name} email={user.email} avatarUrl={user.avatarUrl} />
+            ) : (
+              <Link href="/login" className="travel-text-link hidden sm:inline-flex">
+                Sign in <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </header>
         <div className="flex-1">{children}</div>
